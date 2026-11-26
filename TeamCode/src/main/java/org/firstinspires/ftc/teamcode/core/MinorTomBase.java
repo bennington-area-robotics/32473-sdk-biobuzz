@@ -9,14 +9,8 @@ import org.firstinspires.ftc.teamcode.hardware.SmartMotor;
 import org.firstinspires.ftc.teamcode.hardware.SmartServo;
 import org.firstinspires.ftc.teamcode.utilities.AllianceColor;
 
-public abstract class ChipBase extends TeleOpCore {
-    // Hardware
-    protected SmartMotor yawMotor;
-    protected SmartServo pitchServo;
+public abstract class MinorTomBase extends TeleOpCore {
 
-    // Subsystems
-    protected Turret turret;
-    protected AimController aimController;
     protected Follower follower;
 
     // Utilities
@@ -28,26 +22,6 @@ public abstract class ChipBase extends TeleOpCore {
         super.onInitialize();
 
         // Hardware
-        try {
-            pitchServo = hardware.getServo("pitchServo");
-        } catch (Exception e) {
-            prettyTelem.error("Pitch Servo failed to initialize with message: " + e.getMessage());
-        }
-
-        // Subsystems
-        try {
-            yawMotor = hardware.getMotor("yawMotor");
-            turret = new Turret(yawMotor);
-            turret.reset();
-        } catch (Exception e) {
-            prettyTelem.error("Turret subsystem failed with message: " + e.getMessage());
-        }
-
-        try {
-            aimController = new AimController(turret, pitchServo);
-        } catch (Exception e) {
-            prettyTelem.error("Aim Controller subsystem failed with message: " + e.getMessage());
-        }
 
         try {
             follower = Constants.create(hardwareMap);

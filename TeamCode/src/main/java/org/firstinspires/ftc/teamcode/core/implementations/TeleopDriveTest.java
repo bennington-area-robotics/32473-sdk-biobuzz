@@ -70,10 +70,10 @@ public class TeleopDriveTest extends TeleOpCore {
 
     public void turretControl(boolean dpadLeft, boolean dpadRight){
         if (dpadLeft) {
-            turretAim.setPower(0.9);
+            turretAim.setPower(-0.9);
         }
         else if (dpadRight) {
-            turretAim.setPower(-0.9);
+            turretAim.setPower(0.9);
         }
         else {
             turretAim.setPower(0);

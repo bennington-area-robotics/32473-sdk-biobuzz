@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.components;
 
 import com.pedropathing.math.Pose;
-import org.firstinspires.ftc.teamcode.core.implementations.AimingTeleOp;
 import org.firstinspires.ftc.teamcode.hardware.SmartServo;
 import org.firstinspires.ftc.teamcode.utilities.AllianceColor;
 

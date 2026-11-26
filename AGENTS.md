@@ -50,20 +50,20 @@
 ## Key Non-Obvious Contracts
 
 - `OpModeCore.frameworkTick()` invalidates hardware caches every loop through `hardware.invalidateCaches()`. Hardware wrappers depend on that refresh cycle.
-- Framework hooks normally require no `super.on...()` call. `OpModeCore` and `TeleOpCore` perform their own setup before invoking the hooks. `ChipBase` is the current exception. Its existing overrides initialize hardware and the follower in `onInitialize()` and call `follower.update()` in `onTick()`. Subclasses overriding either hook must call the corresponding parent method. Keep new framework setup in the pre-init plumbing where possible.
+- Framework hooks normally require no `super.on...()` call. `OpModeCore` and `TeleOpCore` perform their own setup before invoking the hooks. `MinorTomBase` is the current exception. Its existing overrides initialize hardware and the follower in `onInitialize()` and call `follower.update()` in `onTick()`. Subclasses overriding either hook must call the corresponding parent method. Keep new framework setup in the pre-init plumbing where possible.
 - `Hardware` is now per-opmode, not global static state. Do not reintroduce the old `Hardware.init(...)` mental model.
 - Several opmodes keep subsystem references in static fields and explicitly reset them on init. That is intentional protection against stale state across FTC opmode reruns.
 - `utilities/LiveMatchTuning.java` is the only intended match-facing `@Configurable` surface. Keep it scalar-only; do not add `@Configurable` back to mechanisms, subsystems, autos, or classes with complex object fields unless the Sloth patch-application cost has been reconsidered. `SwervePodRotationTester` exposes a single bench scalar (`ticksPerRadian`), and Chip's `Turret` has an existing annotation.
 
 ## Active Control Surfaces
 
-- `drive/pedroPathing/Constants.java` holds Chip's mecanum and Pinpoint calibration and Foresight tuning. `ChipBase` builds its follower from these constants. The Pedro tuning opmode also uses this calibration.
+- `drive/pedroPathing/Constants.java` holds Chip's mecanum and Pinpoint calibration and Foresight tuning. `MinorTomBase` builds its follower from these constants. The Pedro tuning opmode also uses this calibration.
 - `drive/pedroPathing/SwerveConstants.java` holds HWW's differential pod configuration and swerve calibration. Swerve TeleOp and the swerve diagnostics use its pod factories.
 - `utilities/LiveMatchTuning.java` is the match-facing scalar tuning surface. Autonomous path and plan constants are code-patched.
 
 ## Chip Hardware And Auto Wiring
 
-- `ChipBase` initializes the follower, pitch servo, yaw motor, `Turret`, and `AimController` and sets the initial pose and alliance. `AimController` uses the follower pose and alliance for turret and pitch targets in Aiming TeleOp and the autos.
+- `MinorTomBase` initializes the follower, pitch servo, yaw motor, `Turret`, and `AimController` and sets the initial pose and alliance. `AimController` uses the follower pose and alliance for turret and pitch targets in Aiming TeleOp and the autos.
 - Each Chip autonomous toggles its own state from follower progress and any delays specified in that opmode. Read the selected auto before changing its setup or paths.
 
 ## Hardware And Sensor Notes
@@ -94,7 +94,7 @@ Failure modes attested by this codebase's commit history. Listed for use as a pr
 - **State-machine cleanup omissions.** Multiple historical fixes have addressed transitions that didn't clear `activeTask`, didn't reset slot content after firing, missed a `break` in a switch arm, missed an `else` for a load-task with nothing to load, or chose a state without triggering its required side effect (e.g., `feeder.trigger()` skipped on a direct-load path). When editing `VolleyFireStorageManager`, `FireControlSystem`, or the auto plan runner, audit each transition for cleanup completeness and side-effect symmetry. Witnessed: `f1062cf`, `990855a`.
 - **Hardware cache correctness.** Recent fixes around the per-loop cache flow have addressed: ordering between Lynx bulk cache clear and per-device cache invalidation, treating `null` as "uncached" (it's a valid cached value, not a sentinel for empty), HSV/distance recomputed per call so two same-loop reads disagreed, and caches not being invalidated when their inputs (filter config) changed. When editing `Hardware`, `HardwareCache`, or any `Smart*` sensor wrapper, verify all four. Witnessed: `1b568fe`, `1225776`.
 - **Refactors that silently drop real-world calibration.** A hotfix was needed to re-add a potentiometer offset that a refactor had removed from the device-construction signature. The compiler does not catch this; only the robot does. When changing constructors, factory methods, or builders for hardware wrappers, audit every call site for parameters that carry calibration values. Witnessed: `a667b9a`.
-- **Auto subclasses overriding `onInitialize` without `super`.** `AutoOpBase.onInitialize` runs substantive setup (alliance, drive config, limelight, telemetry, obelisk state) directly in the hook, so an auto subclass that overrides it without chaining `super.onInitialize()` silently strips that setup. Six subclasses had this bug; a fix added `super.onInitialize()` to all of them (`ff42101`). The lesson is **not** "remember to call super" — it's that this hook shouldn't require super at all (it's the lone deviation from the repo's hook convention; see *Key Non-Obvious Contracts*). Apply the same check to the current hierarchy and audit the current `ChipBase` subclasses for missing parent calls, and don't add new super-requiring hooks.
+- **Auto subclasses overriding `onInitialize` without `super`.** `AutoOpBase.onInitialize` runs substantive setup (alliance, drive config, limelight, telemetry, obelisk state) directly in the hook, so an auto subclass that overrides it without chaining `super.onInitialize()` silently strips that setup. Six subclasses had this bug; a fix added `super.onInitialize()` to all of them (`ff42101`). The lesson is **not** "remember to call super" — it's that this hook shouldn't require super at all (it's the lone deviation from the repo's hook convention; see *Key Non-Obvious Contracts*). Apply the same check to the current hierarchy and audit the current `MinorTomBase` subclasses for missing parent calls, and don't add new super-requiring hooks.
 
 A separate framework convention worth preserving even though no historical fix attests it directly:
 
