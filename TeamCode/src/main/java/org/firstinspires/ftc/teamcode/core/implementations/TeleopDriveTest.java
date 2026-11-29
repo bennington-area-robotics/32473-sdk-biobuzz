@@ -10,8 +10,7 @@ import org.firstinspires.ftc.teamcode.hardware.SmartMotor;
 
 @TeleOp(name = "TeleopDriveTest")
 public class TeleopDriveTest extends TeleOpCore {
-    private SmartMotor leftFront, leftRear, rightFront, rightRear, collectorMotor;
-    private CRServo turretAim;
+    private SmartMotor leftFront, leftRear, rightFront, rightRear, collectorMotor, turretAim;
     private int power;
 
     @Override
@@ -20,7 +19,7 @@ public class TeleopDriveTest extends TeleOpCore {
         rightFront = hardware.getMotor("RFront");
         leftRear = hardware.getMotor("LRear");
         rightRear = hardware.getMotor("RRear");
-        turretAim = hardwareMap.get(CRServo.class,"turretAim");
+        turretAim = hardware.getMotor("turretAim");
         collectorMotor = hardware.getMotor("collectorMotor");
         power = 0;
 
@@ -61,7 +60,7 @@ public class TeleopDriveTest extends TeleOpCore {
                 power = 0;
             }
             else {
-                collectorMotor.setPower(-0.75);
+                collectorMotor.setPower(-0.8);
                 power = -1;
             }
         }
