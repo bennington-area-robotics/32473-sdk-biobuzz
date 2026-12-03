@@ -1,12 +1,9 @@
-package org.firstinspires.ftc.teamcode.core;
+package org.firstinspires.ftc.teamcode.core.implementations;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
-import org.firstinspires.ftc.teamcode.components.AimController;
-import org.firstinspires.ftc.teamcode.components.Turret;
+import org.firstinspires.ftc.teamcode.core.TeleOpCore;
 import org.firstinspires.ftc.teamcode.drive.pedroPathing.Constants;
-import org.firstinspires.ftc.teamcode.hardware.SmartMotor;
-import org.firstinspires.ftc.teamcode.hardware.SmartServo;
 import org.firstinspires.ftc.teamcode.utilities.AllianceColor;
 
 public abstract class MinorTomBase extends TeleOpCore {
@@ -19,13 +16,17 @@ public abstract class MinorTomBase extends TeleOpCore {
 
     @Override
     protected void onInitialize() {
+        prettyTelem.info("Initializing...");
+        // This does nothing, it is a no-op.
         super.onInitialize();
 
         // Hardware
 
         try {
+            prettyTelem.info("Initializing Follower...");
             follower = Constants.create(hardwareMap);
             follower.setPose(startPose());
+            prettyTelem.info("Succeeded.");
         } catch (Exception e) {
             prettyTelem.error("Follower subsystem failed to initialize with message: " + e.getMessage());
         }

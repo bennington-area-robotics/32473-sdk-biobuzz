@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.core.implementations;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import org.firstinspires.ftc.teamcode.core.SmartGamepad;
@@ -10,7 +10,12 @@ import org.firstinspires.ftc.teamcode.hardware.SmartMotor;
 
 @TeleOp(name = "TeleopDriveTest")
 public class TeleopDriveTest extends TeleOpCore {
-    private SmartMotor leftFront, leftRear, rightFront, rightRear, collectorMotor, turretAim;
+    private SmartMotor leftFront;
+    private SmartMotor leftRear;
+    private SmartMotor rightFront;
+    private SmartMotor rightRear;
+    private SmartMotor collectorMotor;
+    private Servo turretAim;
     private int power;
 
     @Override
@@ -19,7 +24,7 @@ public class TeleopDriveTest extends TeleOpCore {
         rightFront = hardware.getMotor("RFront");
         leftRear = hardware.getMotor("LRear");
         rightRear = hardware.getMotor("RRear");
-        turretAim = hardware.getMotor("turretAim");
+        turretAim = hardware.getServo("turretAim");
         collectorMotor = hardware.getMotor("collectorMotor");
         power = 0;
 
@@ -28,7 +33,7 @@ public class TeleopDriveTest extends TeleOpCore {
         leftRear.setDirection(DcMotorSimple.Direction.FORWARD);
         rightRear.setDirection(DcMotorSimple.Direction.REVERSE);
         collectorMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        turretAim.setDirection(DcMotorSimple.Direction.REVERSE);
+        turretAim.setDirection(Servo.Direction.REVERSE);
         leftFront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         rightFront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         leftRear.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -69,13 +74,13 @@ public class TeleopDriveTest extends TeleOpCore {
 
     public void turretControl(boolean dpadLeft, boolean dpadRight){
         if (dpadLeft) {
-            turretAim.setPower(-0.9);
+            turretAim.setPosition(1);
         }
         else if (dpadRight) {
-            turretAim.setPower(0.9);
+            turretAim.setPosition(0);
         }
         else {
-            turretAim.setPower(0);
+            turretAim.setPosition(0.5);
         }
     }
     public void moveUsingPower(double x, double y, double turn, double powerFactor){
