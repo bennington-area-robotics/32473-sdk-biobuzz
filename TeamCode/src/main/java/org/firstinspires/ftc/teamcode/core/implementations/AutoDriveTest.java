@@ -32,7 +32,7 @@ public class AutoDriveTest extends MinorTomBase {
         turretAim = hardware.getServo("turretAim");
         collectorMotor = hardware.getMotor("collectorMotor");
 
-        collectorMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        collectorMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         turretAim.setDirection(Servo.Direction.REVERSE);
         collectorMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         if (follower == null) {
@@ -66,6 +66,7 @@ public class AutoDriveTest extends MinorTomBase {
     }
     @Override
     protected void onTick() {
+        follower.update();
         if (follower == null) {
             throw new RuntimeException("Follower Doesn't Exist.");
         }

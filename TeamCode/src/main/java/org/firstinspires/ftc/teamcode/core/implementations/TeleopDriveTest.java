@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.core.implementations;
 
+import android.health.connect.datatypes.units.Velocity;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -7,6 +8,8 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import org.firstinspires.ftc.teamcode.core.SmartGamepad;
 import org.firstinspires.ftc.teamcode.core.TeleOpCore;
 import org.firstinspires.ftc.teamcode.hardware.SmartMotor;
+import org.firstinspires.ftc.teamcode.hardware.controllers.PID;
+import org.firstinspires.ftc.teamcode.hardware.controllers.VelocityPID;
 
 @TeleOp(name = "TeleopDriveTest")
 public class TeleopDriveTest extends TeleOpCore {
@@ -15,9 +18,19 @@ public class TeleopDriveTest extends TeleOpCore {
     private SmartMotor rightFront;
     private SmartMotor rightRear;
     private SmartMotor collectorMotor;
+    private SmartMotor launchMotor;
     private Servo turretAim;
     private int power;
-
+    private long releasedTime;
+    private enum LaunchingState{
+        IDLE,
+        LAUNCH_RUNNING,
+        RUNNING,
+        RELEASED,
+    }
+    private LaunchingState launchingState = LaunchingState.IDLE;
+    private VelocityPID launcherPID;
+    private double launcherTargetVelocity;
     @Override
     protected void onInitialize() {
         leftFront = hardware.getMotor("LFront");
@@ -25,8 +38,15 @@ public class TeleopDriveTest extends TeleOpCore {
         leftRear = hardware.getMotor("LRear");
         rightRear = hardware.getMotor("RRear");
         turretAim = hardware.getServo("turretAim");
+        launchMotor = hardware.getMotor("launchMotor");
         collectorMotor = hardware.getMotor("collectorMotor");
         power = 0;
+        launcherTargetVelocity = 1200;
+        launcherPID = VelocityPID.builder()
+                        .setKP(0.01)
+                        .setKF(0.004)
+                        .setTolerance(50)
+                        .build();
 
         leftFront.setDirection(DcMotorSimple.Direction.REVERSE);
         rightFront.setDirection(DcMotorSimple.Direction.FORWARD);
@@ -39,6 +59,8 @@ public class TeleopDriveTest extends TeleOpCore {
         leftRear.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         rightRear.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         collectorMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        launchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        launchMotor.setDirection(DcMotorSimple.Direction.FORWARD);
     }
 
     @Override
@@ -46,6 +68,7 @@ public class TeleopDriveTest extends TeleOpCore {
         moveUsingPower(gamepad1.leftStickX,gamepad1.leftStickY,gamepad1.rightStickX,1);
         collection(gamepad1.xPressed(),gamepad1.aPressed());
         turretControl(gamepad1.dpadLeft,gamepad1.dpadRight);
+        launch(gamepad1.b);
     }
 
     public void collection(boolean x, boolean a){
@@ -83,6 +106,67 @@ public class TeleopDriveTest extends TeleOpCore {
             turretAim.setPosition(0.5);
         }
     }
+
+    public void launch(boolean b){
+        if (launchingState == LaunchingState.IDLE){
+            idle(b);
+        }
+        if (launchingState == LaunchingState.LAUNCH_RUNNING){
+            launchRun(b);
+        }
+        if (launchingState == LaunchingState.RUNNING){
+            run(b);
+        }
+        if (launchingState == LaunchingState.RELEASED){
+            released(b);
+        }
+    }
+
+    public void idle(boolean b){
+        if (b){
+            launchingState = LaunchingState.RUNNING;
+        }
+        launchMotor.setPower(0);
+        collectorMotor.setPower(0);
+    }
+
+    public void launchRun(boolean b){
+        if (b){
+            launchMotor.setPower(launcherPID.calcVelocity(launcherTargetVelocity, launchMotor.getVelocity()));
+            if (launchMotor.getVelocity() >= launcherTargetVelocity-50){
+                launchingState = LaunchingState.RUNNING;
+            }
+        }
+        else {
+            launchingState = LaunchingState.IDLE;
+        }
+    }
+
+    public void run(boolean b){
+        if (b){
+            launchMotor.setPower(launcherPID.calcVelocity(launcherTargetVelocity, launchMotor.getVelocity()));
+            collectorMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+            collectorMotor.setPower(0.8);
+        }
+        else {
+            launchingState = LaunchingState.RELEASED;
+            releasedTime = System.currentTimeMillis();
+        }
+    }
+
+    public void released(boolean b){
+        if (b){
+            launchMotor.setPower(launcherPID.calcVelocity(launcherTargetVelocity, launchMotor.getVelocity()));
+            launchingState = LaunchingState.RUNNING;
+        }
+        else {
+            if (System.currentTimeMillis() - releasedTime > 1000){
+                launchMotor.setPower(launcherPID.calcVelocity(launcherTargetVelocity, launchMotor.getVelocity()));
+                launchingState = LaunchingState.IDLE;
+            }
+        }
+    }
+
     public void moveUsingPower(double x, double y, double turn, double powerFactor){
         // Denominator is the largest motor power (absolute value) or
         // This ensures all the powers maintain the correct ratio, but only when
