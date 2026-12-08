@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.core.implementations;
 
 import com.pedropathing.api.Paths;
-import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
@@ -16,7 +15,7 @@ import org.firstinspires.ftc.teamcode.utilities.AllianceColor;
 public class AutoDriveTest extends MinorTomBase {
     private SmartMotor collectorMotor;
             private Servo turretAim;
-    enum CollectorState{
+    private enum CollectorState{
         NOT_SPUN,
         SPINNING,
         SPUN,
@@ -48,7 +47,6 @@ public class AutoDriveTest extends MinorTomBase {
     protected AllianceColor initialAllianceColor() {
         return AllianceColor.BLUE;
     }
-// 50,0 from start
     @Override
     protected void checkGamepads(SmartGamepad gamepad1, SmartGamepad gamepad2) {
 

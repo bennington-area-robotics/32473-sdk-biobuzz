@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.core.implementations;
 
-import android.health.connect.datatypes.units.Velocity;
+import androidx.annotation.NonNull;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -8,7 +8,6 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import org.firstinspires.ftc.teamcode.core.SmartGamepad;
 import org.firstinspires.ftc.teamcode.core.TeleOpCore;
 import org.firstinspires.ftc.teamcode.hardware.SmartMotor;
-import org.firstinspires.ftc.teamcode.hardware.controllers.PID;
 import org.firstinspires.ftc.teamcode.hardware.controllers.VelocityPID;
 
 @TeleOp(name = "TeleopDriveTest")
@@ -19,6 +18,7 @@ public class TeleopDriveTest extends TeleOpCore {
     private SmartMotor rightRear;
     private SmartMotor collectorMotor;
     private SmartMotor launchMotor;
+    private DcMotor turretEncoder;
     private Servo turretAim;
     private int power;
     private long releasedTime;
@@ -34,6 +34,7 @@ public class TeleopDriveTest extends TeleOpCore {
     @Override
     protected void onInitialize() {
         leftFront = hardware.getMotor("LFront");
+        // turretEncoder = hardwareMap.dcMotor.get("turretEncoder");
         rightFront = hardware.getMotor("RFront");
         leftRear = hardware.getMotor("LRear");
         rightRear = hardware.getMotor("RRear");
@@ -60,11 +61,13 @@ public class TeleopDriveTest extends TeleOpCore {
         rightRear.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         collectorMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         launchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        launchMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        launchMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        // turretEncoder.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        // turretEncoder.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
     }
 
     @Override
-    protected void checkGamepads(SmartGamepad gamepad1, SmartGamepad gamepad2) {
+    protected void checkGamepads(@NonNull SmartGamepad gamepad1, SmartGamepad gamepad2) {
         moveUsingPower(gamepad1.leftStickX,gamepad1.leftStickY,gamepad1.rightStickX,1);
         collection(gamepad1.xPressed(),gamepad1.aPressed());
         turretControl(gamepad1.dpadLeft,gamepad1.dpadRight);
@@ -72,6 +75,10 @@ public class TeleopDriveTest extends TeleOpCore {
     }
 
     public void collection(boolean x, boolean a){
+        if (launchingState != LaunchingState.IDLE){
+            power = 0;
+            return;
+        }
         if (x) {
             if (power != 0) {
                 collectorMotor.setPower(0);
@@ -96,10 +103,10 @@ public class TeleopDriveTest extends TeleOpCore {
 
 
     public void turretControl(boolean dpadLeft, boolean dpadRight){
-        if (dpadLeft) {
+        if (dpadLeft){ // && turretEncoder.getCurrentPosition() <= 100){
             turretAim.setPosition(1);
         }
-        else if (dpadRight) {
+        else if (dpadRight){ // && turretEncoder.getCurrentPosition() >= -100) {
             turretAim.setPosition(0);
         }
         else {
@@ -126,9 +133,12 @@ public class TeleopDriveTest extends TeleOpCore {
         if (b){
             launchingState = LaunchingState.RUNNING;
         }
+        if (power != 0) {
+            collectorMotor.setPower(0);
+        }
         launchMotor.setPower(0);
-        collectorMotor.setPower(0);
     }
+
 
     public void launchRun(boolean b){
         if (b){
