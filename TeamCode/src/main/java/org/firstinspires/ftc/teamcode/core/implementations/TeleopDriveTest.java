@@ -42,7 +42,7 @@ public class TeleopDriveTest extends TeleOpCore {
         launchMotor = hardware.getMotor("launchMotor");
         collectorMotor = hardware.getMotor("collectorMotor");
         power = 0;
-        launcherTargetVelocity = 1200;
+        launcherTargetVelocity = 1650;
         launcherPID = VelocityPID.builder()
                         .setKP(0.01)
                         .setKF(0.004)
@@ -85,7 +85,8 @@ public class TeleopDriveTest extends TeleOpCore {
                 power = 0;
             }
             else {
-                collectorMotor.setPower(0.50);
+                collectorMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+                collectorMotor.setPower(0.5);
                 power = 1;
             }
         }
@@ -95,7 +96,8 @@ public class TeleopDriveTest extends TeleOpCore {
                 power = 0;
             }
             else {
-                collectorMotor.setPower(-0.8);
+                collectorMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+                collectorMotor.setPower(0.8);
                 power = -1;
             }
         }
@@ -133,10 +135,6 @@ public class TeleopDriveTest extends TeleOpCore {
         if (b){
             launchingState = LaunchingState.RUNNING;
         }
-        if (power != 0) {
-            collectorMotor.setPower(0);
-        }
-        launchMotor.setPower(0);
     }
 
 
@@ -149,6 +147,8 @@ public class TeleopDriveTest extends TeleOpCore {
         }
         else {
             launchingState = LaunchingState.IDLE;
+            collectorMotor.setPower(0);
+            launchMotor.setPower(0);
         }
     }
 
@@ -173,6 +173,8 @@ public class TeleopDriveTest extends TeleOpCore {
             if (System.currentTimeMillis() - releasedTime > 1000){
                 launchMotor.setPower(launcherPID.calcVelocity(launcherTargetVelocity, launchMotor.getVelocity()));
                 launchingState = LaunchingState.IDLE;
+                collectorMotor.setPower(0);
+                launchMotor.setPower(0);
             }
         }
     }
@@ -193,6 +195,7 @@ public class TeleopDriveTest extends TeleOpCore {
         this.leftRear.setPower(leftRear);
 
         telemetry.clear();
+        telemetry.addData("Flywheel Velocity", launchMotor.getPower());
         telemetry.addData("LFront",leftFront);
         telemetry.update();
     }

@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.utilities.AllianceColor;
 @Autonomous (name="AutoDriveTest")
 public class AutoDriveTest extends MinorTomBase {
     private SmartMotor collectorMotor;
-            private Servo turretAim;
+    private Servo turretAim;
     private enum CollectorState{
         NOT_SPUN,
         SPINNING,
@@ -49,7 +49,6 @@ public class AutoDriveTest extends MinorTomBase {
     }
     @Override
     protected void checkGamepads(SmartGamepad gamepad1, SmartGamepad gamepad2) {
-
     }
     @Override
     protected void onRun(){
