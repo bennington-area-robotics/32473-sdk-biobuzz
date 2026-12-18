@@ -7,14 +7,25 @@ import org.firstinspires.ftc.teamcode.core.SmartGamepad;
 import org.firstinspires.ftc.teamcode.utilities.AllianceColor;
 
 public abstract class AutoMinorTomBase extends MinorTomBase {
-    private Pose startLocation;
-    private Pose parkLocation;
-    private AllianceColor allianceColor;
+    public Pose startLocation;
+    public Pose pose1;
+    public Pose pose2;
+    public Pose pose3;
+    public Pose parkLocation;
+    public boolean collection1;
+    public boolean collection2;
+    public AllianceColor allianceColor;
 
-    public AutoMinorTomBase (Pose start, Pose park, AllianceColor color) {
+    public AutoMinorTomBase (Pose start, Pose park, AllianceColor color){
+                             // Pose poseOne, Pose poseTwo, Pose poseThree, boolean collectionOne, boolean collectionTwo) {
         startLocation = start;
         parkLocation = park;
         allianceColor = color;
+//        pose1 = poseOne;
+//        pose2 = poseTwo;
+//        pose3 = poseThree;
+//        collection1 = collectionOne;
+//        collection2 = collectionTwo;
     }
     @Override
     protected void onInitialize() {
