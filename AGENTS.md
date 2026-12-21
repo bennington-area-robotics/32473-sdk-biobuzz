@@ -1,157 +1,119 @@
 # AGENTS.md
 
-## Repo Context
+Guidance for AI coding agents working in a repository built on HWW. HWW ships this file to every fork, so it describes HWW and how to write robot code with it. It doesn't describe any particular robot.
 
-- This is Team 18650's FTC SDK fork for Decode, built on top of work that started during Into the Deep.
-- Callam is the primary owner and lead student programmer. Most agent help should assume his normal use case: iterating on real robot code, tuning behavior, and fixing integration problems without losing local context.
-- Eben and Peter may contribute, but `TeamCode/` is fundamentally a student-owned codebase and changes should respect that style and intent.
-- The code is hand-written and heavily evolved over roughly two seasons. Some abstractions are solid, some are mid-refactor, and some are only "real" because the current opmodes use them.
+## What this repository is
 
-## Default Agent Stance
+- A team's robot code, on top of HWW: an opmode framework and hardware wrapper for the FTC SDK (12.0.0), with mechanism controls, a command system, and driving on Pedro Pathing 3.
+- The people you're helping are usually FTC students. Prefer simple code they can read and change over clever code, and tell them what still has to be checked on the robot.
+- If `ROBOT.md` exists at the repository root, read it before you start. It's the team's own notes about their robot: its mechanisms, wiring and conventions. It wins over this file where they disagree. HWW never ships or edits `ROBOT.md`, so that's where anything specific to the team belongs. If the team asks you to write something down for future sessions, put it there, not here.
 
-- Optimize first for helping Callam move the robot code forward safely and quickly.
-- Prefer understanding the active opmode and its live wiring over making assumptions from class names alone.
-- Start with `AimingTeleOp`, `SimpleTeleOp`, and the selected autonomous opmode for the team's Chip robot. Start with `SwerveTeleOp` for HWW's differential swerve.
-- Make small, behavior-aware edits unless a larger refactor is explicitly requested.
-- Do not remove or "simplify" state bridges until you confirm what cross-opmode behavior they preserve.
+## Who owns which files
 
-## Project Map
+- **The team's:** Robot classes and opmodes in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`, any team-defined subpackages, and `ROBOT.md`.
+- **Robot-specific Pedro settings** belong in `pedro/Constants.java` under that directory. Preserve the team's motor names, directions, odometry settings, and tuning when merging HWW updates.
+- **HWW's:** the `Hww/` library (Java package `dev.cjomaa.hww`), the Pedro tuning tools under `TeamCode`, `HwwChecks/`, `HwwLint/`, `docs/`, `zensical.toml`, `requirements-docs.txt`, `.github/workflows/docs.yml`, `justfile`, `README.md` and this file. Don't edit these to make robot code work. A fork that changes framework files gets a merge conflict every time HWW updates the same lines. If HWW has a bug or is missing something, say so plainly and suggest raising it with HWW. If the team needs it today, work around it in their own code, and say that it's a workaround.
+- **The FTC SDK's:** `FtcRobotController/`. Don't edit it.
 
-- `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/core/`
-  Lifecycle and opmode framework.
-- `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/core/implementations/`
-  Real opmodes. This is where current robot behavior is easiest to understand.
-- `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/components/`
-  Chip's pose-based `AimController` and its yaw `Turret` mechanism.
-- `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/hardware/`
-  Smart FTC hardware wrappers, cache management, and sensor configuration. Includes `hardware/controllers/` (PID family: `Turret`, `DirectionalPID`, `VelocityPID`, `GravityPID`, `BangBangController`, `HybridController`) and `hardware/filters/` (`DataFilter`, `RollingAverage`).
-- `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/drive/`
-  Drive configuration and Pedro Pathing constants.
-- `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/vision/`
-  AprilTag readers (`AprilTagReader`, `MultiAprilTagReader`) and `Detection` types used by aiming/localization.
-- `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/utilities/`
-  Persistent storage, telemetry helpers, and small support types.
-- `FtcRobotController/`
-  Mostly upstream FTC SDK app code. Avoid edits unless the reason is explicit.
+Keep robot code under `org.firstinspires.ftc.teamcode` so Sloth can reload it. Updates to the `Hww` library require a full install with **TeamCode**.
 
-## Primary Entry Points
+Before writing a helper, check whether HWW already has it. Controllers, filters, gearing math, pose geometry, command combinators and vendor parts are all there, and the team's code should use them instead of carrying its own copies.
 
-- `core/implementations/AimingTeleOp.java` and `core/implementations/SimpleTeleOp.java`
-  Chip's teleop controls. Both use the mecanum follower and support robot-centric and field-centric driving. Aiming TeleOp also runs pose-based aiming.
-- `core/ChipBase.java` and `core/implementations/{Blue,Red}{Far,SoloFar,LoadingZone}Auto.java`
-  Chip's shared hardware setup and the individual autonomous state machines. Each auto owns its paths, starting pose, alliance, and step transitions.
-- `core/implementations/SwerveTeleOp.java` and the swerve tester and calibration opmodes
-  HWW's differential swerve drive and diagnostics. Swerve TeleOp creates and drives the drivetrain directly.
-- `core/OpModeCore.java`
-  The base lifecycle. It owns `Hardware`, `PersistentStorage`, telemetry setup, and the per-loop cache invalidation flow.
-- `core/TeleOpCore.java`
-  Adds stable edge-detected gamepad handling on top of `OpModeCore`.
+## Read before you write
 
-## Key Non-Obvious Contracts
+Use the [local documentation](docs/README.md) for this checkout. The [class index](docs/reference/README.md) and [method index](docs/reference/methods.md) link to signatures and behavior. The online site tracks upstream HWW and may describe a different version.
 
-- `OpModeCore.frameworkTick()` invalidates hardware caches every loop through `hardware.invalidateCaches()`. Hardware wrappers depend on that refresh cycle.
-- Framework hooks normally require no `super.on...()` call. `OpModeCore` and `TeleOpCore` perform their own setup before invoking the hooks. `MinorTomBase` is the current exception. Its existing overrides initialize hardware and the follower in `onInitialize()` and call `follower.update()` in `onTick()`. Subclasses overriding either hook must call the corresponding parent method. Keep new framework setup in the pre-init plumbing where possible.
-- `Hardware` is now per-opmode, not global static state. Do not reintroduce the old `Hardware.init(...)` mental model.
-- Several opmodes keep subsystem references in static fields and explicitly reset them on init. That is intentional protection against stale state across FTC opmode reruns.
-- `utilities/LiveMatchTuning.java` is the only intended match-facing `@Configurable` surface. Keep it scalar-only; do not add `@Configurable` back to mechanisms, subsystems, autos, or classes with complex object fields unless the Sloth patch-application cost has been reconsidered. `SwervePodRotationTester` exposes a single bench scalar (`ticksPerRadian`), and Chip's `Turret` has an existing annotation.
+| Working on | Read |
+| --- | --- |
+| Standalone quickstarts for teleop, mechanism control, shared robots and autonomous | `docs/getting-started.md`, `docs/quickstarts/` |
+| Opmode hooks, loop order, gamepads | `docs/opmodes.md`, `docs/concepts/loop-order.md`, `docs/guides/gamepads.md` |
+| The robot class, alliances, an autonomous routine | `docs/robot.md`, `docs/guides/alliances.md` |
+| Getting a motor, servo or sensor | `docs/hardware.md`, `docs/guides/motors.md`, `docs/guides/servos.md`, `docs/guides/sensors.md` |
+| Encoder resets and homing | `docs/concepts/encoder-zeros.md`, `docs/guides/homing.md` |
+| Position targets, manual power and builder settings | `docs/quickstarts/position-control.md`, `docs/guides/manual-power.md`, `docs/reference/position-control.md`, `docs/reference/position-control-builder.md` |
+| Overriding a default command with manual control | `docs/guides/manual-override.md` |
+| Units, sensors, control algorithms and profiles | `docs/controls.md`, `docs/concepts/units.md`, `docs/concepts/absolute-sensors.md`, `docs/concepts/controllers.md`, `docs/concepts/motion-profiles.md` |
+| Velocity, motor groups and hub loops | `docs/quickstarts/velocity-control.md`, `docs/guides/multiple-motors.md`, `docs/guides/hub-controls.md` |
+| Sequences, button actions, defaults and conflicts | `docs/commands.md`, `docs/guides/command-buttons.md`, `docs/guides/command-conflicts.md`, `docs/guides/compose-commands.md` |
+| Paths, turns, driver control | `docs/driving.md`, `docs/guides/path-segments.md`, `docs/guides/driver-control.md` |
+| Positions, headings, red and blue | `docs/poses.md` |
+| Telemetry and logging | `docs/display.md` |
+| A Limelight or a webcam | `docs/vision.md`, `docs/guides/webcam.md`. Identify webcam clusters by name. BIOBUZZ clusters move and cannot establish field position. |
+| Auto to teleop and persistent settings | `docs/between-opmodes.md`, `docs/guides/match-values.md`, `docs/guides/match-policy.md`, `docs/guides/persistent-storage.md` |
+| Installing, hot reload, live tuning | `docs/tools.md` |
+| An error message, or something behaving oddly | `docs/troubleshooting.md` |
 
-## Active Control Surfaces
+Then read the Javadoc of each HWW class you use. The class docs carry the usage rules and examples. If a doc and the code disagree, the code is right, and the user should hear about the mismatch.
 
-- `drive/pedroPathing/Constants.java` holds Chip's mecanum and Pinpoint calibration and Foresight tuning. `MinorTomBase` builds its follower from these constants. The Pedro tuning opmode also uses this calibration.
-- `drive/pedroPathing/SwerveConstants.java` holds HWW's differential pod configuration and swerve calibration. Swerve TeleOp and the swerve diagnostics use its pod factories.
-- `utilities/LiveMatchTuning.java` is the match-facing scalar tuning surface. Autonomous path and plan constants are code-patched.
+## How robot code is written with HWW
 
-## Chip Hardware And Auto Wiring
+**Opmodes**
 
-- `MinorTomBase` initializes the follower, pitch servo, yaw motor, `Turret`, and `AimController` and sets the initial pose and alliance. `AimController` uses the follower pose and alliance for turret and pitch targets in Aiming TeleOp and the autos.
-- Each Chip autonomous toggles its own state from follower progress and any delays specified in that opmode. Read the selected auto before changing its setup or paths.
+- Extend `TeleOpCore` or `OpModeCore`, or `RobotTeleOp<R>` / `RobotAuto<R>` when there's a robot class. Put code in the hooks: `onInitialize`, `onInitLoop`, `onRun`, `beforeTick`, `onTick`. Hooks never call `super`.
+- Never write the loop yourself. Don't use `waitForStart()`, `sleep(...)`, `while (opModeIsActive())` or any other wait inside a hook or a command. To wait for a time or a condition, schedule a command.
+- `telemetry`, `hardwareMap` and, outside a teleop, the gamepads are hidden on purpose, and using them doesn't compile. Use `display`, `hardware` and the `SmartGamepad`s. Don't reach around them with casts or `super`.
+- `robot`, `hardware`, `display` and the gamepads are null until INIT. Never use them in an opmode's field initializer, initializer block or constructor. Declare the field and assign it in `onInitialize()`. Inside a lambda is fine, and so is a robot class's field, because a robot is built at INIT. The build stops on a direct use (`... is null until INIT ...`), but it can't see through a method call, so don't hide one there.
+- Each alliance is its own opmode: a one-line class, `static` if it's nested, that `implements RedAlliance` or `BlueAlliance`. An autonomous never reads a gamepad.
 
-## Hardware And Sensor Notes
+**The robot class**
 
-- `hardware/Hardware.java`
-  Per-opmode device registry and cache owner.
-- Smart wrappers in `hardware/`
-  Often expose both cached state and raw-device access patterns. Read the wrapper before assuming raw FTC device semantics still apply.
-- `hardware/ColorMatchConfig.java`
-  Treat as legacy/obsolete unless the task is specifically about maintaining or removing old color-tuning paths.
+- One class holds every mechanism, with a constructor that takes a `RobotContext`. Extend `PedroRobot` if the robot drives with Pedro, otherwise `Robot`.
+- A mechanism works in its own units. Logic that needs the field, such as aiming at a goal, goes in the robot class as a method that returns a command.
+- A new robot is built for every opmode run. Don't keep robot state in `static` fields.
+- For an auto-to-teleop handoff, see [Between opmodes](docs/between-opmodes.md#share-the-configuration). Share one `static final MatchStateConfig<MyRobot>` configuration. Return that same object from `matchStateConfig()` in both opmodes. Keep practice opmodes opted out. Use `pose()`, `position(...)` for a relative control or `value(...)` for simple data. Getters run each active auto loop and setters run during teleop INIT. Never carry hardware, targets or motor powers across runs.
 
-## How To Read This Code Effectively
+**Hardware and controls**
 
-- Start from the active opmode, then follow concrete subsystem construction from there.
-- When behavior is surprising, inspect:
-  1. opmode wiring
-  2. subsystem coordinator
-  3. mechanism
-  4. smart hardware wrapper
-- Be careful with stale abstractions and renamed classes. Some files represent older patterns that have been partially replaced.
-- Do not assume a file is current just because it is widely referenced. Some legacy files remain in support of older wrappers, tuning tools, or unfinished migrations.
-- Prefer caller-driven truth over old helper classes that look authoritative but are no longer the main path.
+- Get every device from `hardware` or a hub, by configuration name or by port.
+- A device has at most one control. Don't call `setPower` on a motor that has a control, and set its direction with `motor.setDirection(...)`.
+- For a manual override on a position control, schedule `lift.manualPower(() -> -gamepad2.leftStickY)` and cancel it on release to hold there. If no commands use it, `setManualPower(power)` followed by `holdCurrentPosition()` on release works directly. A new target also ends manual power.
+- Work out `unitsPerTick` with `Gearing` and the vendor helpers (`GoBilda`, `Rev`, `Melonbotics`, `AndyMark`). Don't hand-compute tick counts or take them from the SDK's motor type.
+- `control.getResolution()` returns the encoder step in the control's units. `build()` rejects a tolerance below half a step. A supplied reading or ongoing absolute correction gives `NaN` and skips that check. Initial alignment alone keeps the encoder step. See `docs/concepts/units.md#resolution`.
+- Numbers measured on the robot are calibration: offsets, gains, tolerances, limits, directions, poses. Never change, round, drop or invent one as a side effect of another edit. If a refactor moves one, check that every call site still has it.
 
-## Repo-Specific Failure Patterns
+**Commands**
 
-Failure modes attested by this codebase's commit history. Listed for use as a pre-flight checklist on reviews and edits. Add a new pattern only when the git log supports it; otherwise it's general judgment, not a documented pattern.
+- Two commands that require the same thing can't run together, and the newest one wins. A command you write that uses a mechanism must `.requires(...)` the same object that the mechanism's own commands require: the control, or `robot.drive`.
+- Arguments are worked out when a command is built, which for an autonomous is when START is pressed. Anything that depends on where the robot is when the step runs needs `defer(...)`, or code in `onStart` / `onUpdate`.
+- Commands that run at the same time (`parallel`, `race`, `deadline`) can't share a requirement.
+- Methods that run things take an `Action`: a command, or plain code that runs once, as in `sequence(lift.moveTo(28), claw::open)`. A lambda is never a `Command`: where one is needed (a variable, `setDefault`, a chained `.requires(...)`), wrap it in `run(...)`. `run(code)` runs the code once, unlike WPILib's `run` and unlike older HWW, where it repeated; `repeat(code)` with no count runs code every loop. `instant` and `forever` no longer exist. Never wrap a command in a lambda: `() -> lift.moveTo(28)` makes it and throws it away, and the build stops with `makes a command, but nothing runs it`.
+- For a `Supplier<Command>` named `score`, pass `score.get()` to create the command now or `defer(score, requirements...)` to create it at start. Passing `score::get` as an action discards the command and fails the build.
+- Canceling a command doesn't stop a mechanism. A control keeps its last target.
+- Prefer moving a mechanism with commands throughout. A direct `setTarget` doesn't interrupt a command that's using the same control.
 
-- **State-machine cleanup omissions.** Multiple historical fixes have addressed transitions that didn't clear `activeTask`, didn't reset slot content after firing, missed a `break` in a switch arm, missed an `else` for a load-task with nothing to load, or chose a state without triggering its required side effect (e.g., `feeder.trigger()` skipped on a direct-load path). When editing `VolleyFireStorageManager`, `FireControlSystem`, or the auto plan runner, audit each transition for cleanup completeness and side-effect symmetry. Witnessed: `f1062cf`, `990855a`.
-- **Hardware cache correctness.** Recent fixes around the per-loop cache flow have addressed: ordering between Lynx bulk cache clear and per-device cache invalidation, treating `null` as "uncached" (it's a valid cached value, not a sentinel for empty), HSV/distance recomputed per call so two same-loop reads disagreed, and caches not being invalidated when their inputs (filter config) changed. When editing `Hardware`, `HardwareCache`, or any `Smart*` sensor wrapper, verify all four. Witnessed: `1b568fe`, `1225776`.
-- **Refactors that silently drop real-world calibration.** A hotfix was needed to re-add a potentiometer offset that a refactor had removed from the device-construction signature. The compiler does not catch this; only the robot does. When changing constructors, factory methods, or builders for hardware wrappers, audit every call site for parameters that carry calibration values. Witnessed: `a667b9a`.
-- **Auto subclasses overriding `onInitialize` without `super`.** `AutoOpBase.onInitialize` runs substantive setup (alliance, drive config, limelight, telemetry, obelisk state) directly in the hook, so an auto subclass that overrides it without chaining `super.onInitialize()` silently strips that setup. Six subclasses had this bug; a fix added `super.onInitialize()` to all of them (`ff42101`). The lesson is **not** "remember to call super" — it's that this hook shouldn't require super at all (it's the lone deviation from the repo's hook convention; see *Key Non-Obvious Contracts*). Apply the same check to the current hierarchy and audit the current `MinorTomBase` subclasses for missing parent calls, and don't add new super-requiring hooks.
+**Driving**
 
-A separate framework convention worth preserving even though no historical fix attests it directly:
+- Paths, turns and driver control come from `robot.drive`. Never call `follower.update()`; HWW does it every loop.
+- Poses are in inches and degrees, with headings positive counter-clockwise. Write poses for one alliance and map them with `fromRed()` / `fromBlue()`. Don't write a second set by hand.
+- Driver control takes forward, left and counter-clockwise, each -1 to 1. With SDK sticks that's `-leftStickY`, `-leftStickX`, `-rightStickX`.
+- A custom command that drives the robot requires `robot.drive`.
 
-- **Per-opmode reset of static subsystem fields.** Several opmodes hold subsystem references as `static` and explicitly reset them on init. The convention is the design — the absence of fix commits in this category suggests it's working. Removing the resets would reintroduce stale-state-across-opmode-reruns as a real failure mode.
+**Gamepads and display**
 
-## Editing Guidance
+- A teleop's gamepads are new objects every loop. Code that runs later, such as a command or a display line, reads `gamepad1` inside a lambda and never from a saved variable.
+- Use `display.show(...)` for values read every loop, `display.put(...)` for values you set, and `display.log` for events.
 
-- Preserve Callam's control of architecture unless the requested task clearly requires structural change.
-- Keep edits localized when working near teleop bindings, autonomous plans, or subsystem state transitions.
-- If you change initialization order, cached hardware behavior, persisted keys, or supplier-based task wiring, explain the behavioral impact explicitly.
-- Do not "clean up" implicit persistence or control-handoff behavior unless you can describe what user-visible behavior replaces it.
+**Live tuning**
 
-## Toolchain And Dependencies
+- A Panels `@Configurable` class holds only `public static` numbers and booleans. Don't put `@Configurable` on a robot, a mechanism or an opmode.
 
-- Gradle modules are `:FtcRobotController` (Android library, vendored upstream) and `:TeamCode` (Android application, depends on `:FtcRobotController`). Package root is `org.firstinspires.ftc.teamcode`; app id is `com.qualcomm.ftcrobotcontroller`.
-- Android Gradle Plugin 8.7.0, `compileSdk` 35 (TeamCode) / 34 (FtcRobotController), `minSdk` 24, Java 8 source/target, NDK 21.3.6528147, ABIs `armeabi-v7a` + `arm64-v8a`.
-- `targetSdk` is intentionally pinned to 28 with `//noinspection ExpiredTargetSdkVersion` in `build.common.gradle`. Do not "fix" it — it is a deliberate FTC SDK requirement.
-- `versionCode` and `versionName` are scraped at configure time from `FtcRobotController/src/main/AndroidManifest.xml` by a regex in `build.common.gradle`. Bump version fields there, not in TeamCode.
-- FTC SDK pinned to `org.firstinspires.ftc:* @ 11.2.0` across RobotCore, Hardware, FtcCommon, Vision, Inspection, Blocks, OnBotJava, RobotServer.
-- Pedro Pathing pinned to `com.pedropathing:revhub:3.0.2` with `com.pedropathing:tuning:1.0.0` for Chip's tuning opmode. Pedro 3.x is a major API redesign; use its current quickstart and docs when changing paths or drivetrain code.
-- Hot reload comes from Sloth: `dev.frozenmilk.sinister:Sloth:0.2.4` plus the `dev.frozenmilk:Load:0.2.4` Gradle plugin, applied in `TeamCode/build.gradle` as `dev.frozenmilk.sinister.sloth.load` (after `build.common.gradle`). It adds the `deploySloth` and `removeSlothRemote` tasks.
-- Shared IntelliJ run configs live in `.run/` and are committed: `Deploy Sloth` runs `:TeamCode:deploySloth`, and `TeamCode` runs `removeSlothRemote` before the normal install. `settings.gradle` pins `rootProject.name = 'HWW'` so the `TeamCode` config's module reference (`HWW.TeamCode`) resolves in any clone directory; do not rename it without updating `.run/TeamCode.run.xml`.
-- `@Configurable` runtime tuning and dashboard telemetry come from the Sloth build of Panels: `com.bylazar.sloth:fullpanels:0.2.4+1.0.12`. `OpModeCore` mirrors `PrettyTelemetry` to Panels; the swerve tester opmodes publish graphable values through `PanelsTelemetry` directly.
-- Non-default Maven sources: `https://maven.brott.dev/` (Road Runner) and `https://repo.dairy.foundation/releases` + `/snapshots` (Sloth and the Sloth build of Panels). Pedro 3.x artifacts publish to Maven Central.
-- The `sugar` branch carries the alternative Sugar Snap/Glaze toolchain (`io.github.callamj.sugar`) in place of Sloth + Panels, including `HotOpMode`-based versions of the swerve tester opmodes.
-- TeamCode-only Java deps worth noticing while reading utilities/persistence code: `commons-math3:3.6.1`, `jackson-databind:2.13.4.2`.
+## Deliberate, so don't "fix" it
 
-## Validation Guidance
+- `targetSdk` is pinned to 28. The FTC SDK requires it.
+- The source level is Java 8: no `var`, records, switch expressions or text blocks. Lambdas and method references are fine.
+- Handoffs are off by default. The next user INIT consumes a fresh sample unless the sender's [policy](docs/guides/match-policy.md) returns `KEEP`. The age limit, robot, alliance and configuration checks always apply. Policies run even for non-HWW opmodes, so stick to the supplied metadata and return immediately. A restored pose replaces teleop's `startPose()`. Check `restoredFromAuto()` in teleop's `onInitialize()`. Keep the team's fallback for standalone teleop.
+- The SDK members that HWW hides are hidden so that mistakes fail at compile time.
 
-- Useful local commands:
-  - `.\gradlew.bat :TeamCode:assembleDebug` — TeamCode debug APK only
-  - `.\gradlew.bat assembleDebug` — both modules
-  - `.\gradlew.bat lint`
-  - `.\gradlew.bat clean`
-- There is no JUnit or instrumentation test suite. `gradlew test` is effectively a no-op; do not invent test commands.
-- A compile is necessary but not sufficient for robot-facing changes.
-- For subsystem or opmode edits, call out what still needs driver-station or on-robot validation.
+## Checking your work
 
-## Cross-Tool Notes
+- Build with `./gradlew :TeamCode:assembleDebug` (`.\gradlew.bat :TeamCode:assembleDebug` on Windows). There are no unit tests, and `gradlew test` does nothing useful, so don't invent test commands.
+- The build runs HWW's own checks (`HwwChecks/`) and stops with a message at the line when one fails. Fix the code. Don't suppress a check, and don't take its line out of `TeamCode/build.gradle`.
+- A build that passes isn't a robot that works. Say what still needs checking on the robot: motor and encoder directions, units, gains, limits, paths, and the blue side of anything written for red.
+- Never say something was tested on the robot unless the user tested it.
+- This code moves real mechanisms near people. Keep travel limits in place, don't add opmodes that drive motor ports by number on a robot you haven't been told about, and point out anything that could move during INIT.
 
-- A Codex-side skill at `.codex/skills/review-recent-commits/SKILL.md` encodes the same opmode-first reading order this file teaches. Useful as a cross-reference, but `AGENTS.md` remains the canonical agent guide.
+## When HWW updates
 
-## Keeping This File Current
-
-- Update this file whenever any of the following change:
-  - the primary match teleop opmode
-  - the autonomous framework shape
-  - subsystem ownership boundaries
-  - persistent-storage keys or cross-opmode state behavior
-  - teleop task bridges
-  - major state machines
-  - the expected source of truth for driver bindings
-- When adding a new subsystem or coordinator, add:
-  - where it is constructed
-  - which opmodes actually use it
-  - its main state enum or queue model, if any
-  - any hidden dependencies on other systems
-- When removing or replacing a state machine, delete or rewrite the corresponding section here in the same change.
-- If a refactor changes which file is the real control surface, update the "Primary Entry Points" and "Active Control Surfaces" sections immediately.
-- If you discover this file is stale during a task, fix `AGENTS.md` as part of that task rather than leaving a note for later.
+- A team gets HWW updates by syncing its fork: `git pull upstream master`, or **Sync fork** on GitHub. Afterward, build, then fix the robot code against whatever changed, using `docs/`.
+- In a merge conflict on a file HWW owns, take HWW's version. The exception is `Constants.java`: keep the team's names and tuning. Never resolve a conflict by keeping an old copy of a framework file.
+- `docs/` and this file update with the code, so they describe the version of HWW this repository has.

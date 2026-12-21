@@ -4,20 +4,19 @@ import com.pedropathing.api.Paths;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
-import org.firstinspires.ftc.teamcode.core.SmartGamepad;
-import org.firstinspires.ftc.teamcode.core.TeleOpCore;
-import org.firstinspires.ftc.teamcode.drive.pedroPathing.Constants;
-import org.firstinspires.ftc.teamcode.utilities.AllianceColor;
+import dev.cjomaa.hww.core.Alliance;
+import dev.cjomaa.hww.core.OpModeCore;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-public abstract class AutoMinorTomBase extends TeleOpCore {
+public abstract class AutoMinorTomBase extends OpModeCore {
     protected Follower follower;
     public Pose startLocation;
     public Pose middleLocation;
     public Pose parkLocation;
-    public AllianceColor allianceColor;
+    public Alliance allianceColor;
     int step;
 
-    public AutoMinorTomBase (Pose start, Pose mid, Pose park, AllianceColor color){
+    public AutoMinorTomBase (Pose start, Pose mid, Pose park, Alliance color){
         startLocation = start;
         middleLocation = mid;
         parkLocation = park;
@@ -26,20 +25,10 @@ public abstract class AutoMinorTomBase extends TeleOpCore {
     }
     @Override
     protected void onInitialize() {
-        super.onInitialize();
-
-        try {
-            prettyTelem.info("Initializing Follower...");
-            follower = Constants.create(hardwareMap);
-            follower.setPose(startLocation);
-            prettyTelem.info("Succeeded.");
-        } catch (Exception e) {
-            prettyTelem.error("Follower subsystem failed to initialize with message: " + e.getMessage());
-        }
-    }
-
-    @Override
-    protected void checkGamepads(SmartGamepad gamepad1, SmartGamepad gamepad2) {
+        display.log.info("Initializing Follower...");
+        follower = Constants.create(hardware.getHardwareMap());
+        follower.setPose(startLocation);
+        display.log.info("Succeeded.");
     }
 
     @Override
@@ -47,8 +36,8 @@ public abstract class AutoMinorTomBase extends TeleOpCore {
         step = 0;
         Pose currentPose = follower.pose();
         Pose targetPose = middleLocation;
-        prettyTelem.info("ONRUN!");
-        prettyTelem.addData("Pos:", ()->"x current: "+follower.pose().x()+", y current:"+follower.pose().y());
+        display.log.info("ONRUN!");
+        display.show("Pos:", ()->"x current: "+follower.pose().x()+", y current:"+follower.pose().y());
         Path pathToTargetPose = Paths.line(currentPose, targetPose).constant(targetPose.heading());
         follower.follow(pathToTargetPose);
     }
@@ -58,7 +47,7 @@ public abstract class AutoMinorTomBase extends TeleOpCore {
         follower.update();
         if (!follower.following() && step == 0) {
             step = 1;
-            prettyTelem.info("STEP 1!");
+            display.log.info("STEP 1!");
             Pose currentPose = follower.pose();
             Pose targetPose = parkLocation;
             Path pathToTargetPose = Paths.line(currentPose, targetPose).constant(targetPose.heading());

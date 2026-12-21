@@ -2,46 +2,31 @@ package org.firstinspires.ftc.teamcode.core.implementations;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
-import org.firstinspires.ftc.teamcode.core.TeleOpCore;
-import org.firstinspires.ftc.teamcode.drive.pedroPathing.Constants;
-import org.firstinspires.ftc.teamcode.utilities.AllianceColor;
+import dev.cjomaa.hww.core.Alliance;
+import dev.cjomaa.hww.core.OpModeCore;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-public abstract class MinorTomBase extends TeleOpCore {
+public abstract class MinorTomBase extends OpModeCore {
 
     protected Follower follower;
 
-    // Utilities
-    protected AllianceColor allianceColor;
-
+    protected Alliance allianceColor;
 
     @Override
     protected void onInitialize() {
-        prettyTelem.info("Initializing...");
-        // This does nothing, it is a no-op.
-        super.onInitialize();
+        display.log.info("Initializing Follower...");
+        follower = Constants.create(hardware.getHardwareMap());
+        follower.setPose(startPose());
+        display.log.info("Succeeded.");
 
-        // Hardware
-
-        try {
-            prettyTelem.info("Initializing Follower...");
-            follower = Constants.create(hardwareMap);
-            follower.setPose(startPose());
-            prettyTelem.info("Succeeded.");
-        } catch (Exception e) {
-            prettyTelem.error("Follower subsystem failed to initialize with message: " + e.getMessage());
-        }
-
-        // Utilities
-        allianceColor = initialAllianceColor();
+        allianceColor = initialAlliance();
     }
 
     protected abstract Pose startPose();
-    protected abstract AllianceColor initialAllianceColor();
+    protected abstract Alliance initialAlliance();
 
     @Override
     protected void onTick() {
-        super.onTick();
-
         follower.update();
     }
 }

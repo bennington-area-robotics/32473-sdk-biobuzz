@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.core.implementations;
 
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import org.firstinspires.ftc.teamcode.utilities.AllianceColor;
+import dev.cjomaa.hww.core.Alliance;
 
 @Autonomous (name="AutoRedGarden")
 public class AutoRedGarden extends AutoMinorTomBase {
@@ -10,6 +10,6 @@ public class AutoRedGarden extends AutoMinorTomBase {
         super(new Pose(-48, 63.5, 0),
                 new Pose(-48, 36.0, 0),
                 new Pose(24, 63.5, 0),
-                AllianceColor.RED);
+                Alliance.RED);
     }
 }

@@ -4,17 +4,16 @@ import com.pedropathing.api.Paths;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
-import org.firstinspires.ftc.teamcode.core.SmartGamepad;
-import org.firstinspires.ftc.teamcode.hardware.SmartMotor;
-import org.firstinspires.ftc.teamcode.utilities.AllianceColor;
+import dev.cjomaa.hww.core.Alliance;
+import dev.cjomaa.hww.hardware.SmartMotor;
+import dev.cjomaa.hww.hardware.SmartServo;
+import dev.cjomaa.hww.utilities.Direction;
 
 @Autonomous (name="AutoDriveTest")
 public class AutoDriveTest extends MinorTomBase {
     private SmartMotor collectorMotor;
-    private Servo turretAim;
+    private SmartServo turretAim;
     private enum CollectorState{
         NOT_SPUN,
         SPINNING,
@@ -24,19 +23,16 @@ public class AutoDriveTest extends MinorTomBase {
     private long spinStartTime;
     @Override
     protected void onInitialize() {
-        prettyTelem.info("Initializing onInitialize / AutoDriveTest");
+        display.log.info("Initializing onInitialize / AutoDriveTest");
 
         super.onInitialize();
 
-        turretAim = hardware.getServo("turretAim");
-        collectorMotor = hardware.getMotor("collectorMotor");
+        turretAim = hardware.servo("turretAim");
+        collectorMotor = hardware.motor("collectorMotor");
 
-        collectorMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        collectorMotor.setDirection(Direction.FORWARD);
         turretAim.setDirection(Servo.Direction.REVERSE);
-        collectorMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        if (follower == null) {
-            throw new RuntimeException("Follower is not initialized.");
-        }
+        collectorMotor.setBrake(false);
     }
     @Override
     protected Pose startPose(){
@@ -44,29 +40,23 @@ public class AutoDriveTest extends MinorTomBase {
     }
 
     @Override
-    protected AllianceColor initialAllianceColor() {
-        return AllianceColor.BLUE;
-    }
-    @Override
-    protected void checkGamepads(SmartGamepad gamepad1, SmartGamepad gamepad2) {
+    protected Alliance initialAlliance() {
+        return Alliance.BLUE;
     }
     @Override
     protected void onRun(){
-        prettyTelem.info("Got to onRun.");
+        display.log.info("Got to onRun.");
         Pose currentPose = follower.pose();
         Pose targetPose = new Pose(39.25,-12,Math.PI);
         Path pathToTargetPose = Paths.line(currentPose,targetPose).constant(Math.PI);
-        prettyTelem.info("x current: "+currentPose.x()+", y current:"+currentPose.y());
-        prettyTelem.info("x target: "+targetPose.x()+", y target:"+targetPose.y());
+        display.log.info("x current: "+currentPose.x()+", y current:"+currentPose.y());
+        display.log.info("x target: "+targetPose.x()+", y target:"+targetPose.y());
         follower.follow(pathToTargetPose);
-        prettyTelem.info("Got to end of onRun.");
+        display.log.info("Got to end of onRun.");
     }
     @Override
     protected void onTick() {
-        follower.update();
-        if (follower == null) {
-            throw new RuntimeException("Follower Doesn't Exist.");
-        }
+        super.onTick();
         if (!follower.following() && collectorSpinning == CollectorState.NOT_SPUN){
             collectorMotor.setPower(0.75);
             collectorSpinning = CollectorState.SPINNING;
