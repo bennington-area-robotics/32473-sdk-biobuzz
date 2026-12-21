@@ -5,7 +5,8 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.Servo;
 import dev.cjomaa.hww.core.TeleOpCore;
 import dev.cjomaa.hww.hardware.SmartMotor;
-import dev.cjomaa.hww.hardware.SmartServo;
+import dev.cjomaa.hww.hardware.controllers.Feedforward;
+import dev.cjomaa.hww.hardware.controllers.PID;
 import dev.cjomaa.hww.utilities.Direction;
 
 @TeleOp(name = "TeleopDriveTest")
@@ -19,7 +20,7 @@ public class TeleopDriveTest extends TeleOpCore {
     private SmartMotor collectorMotor;
     private SmartMotor launchMotor;
     private DcMotor turretEncoder;
-    private SmartServo turretAim;
+    private Servo turretAim;
     private int power;
     private long releasedTime;
     private enum LaunchingState{
@@ -29,7 +30,8 @@ public class TeleopDriveTest extends TeleOpCore {
         RELEASED,
     }
     private LaunchingState launchingState = LaunchingState.IDLE;
-    private static final double LAUNCHER_TARGET_VELOCITY = 700;
+    private PID launcherPID;
+    private double launcherTargetVelocity;
     @Override
     protected void onInitialize() {
         leftFront = hardware.motor("LFront");
@@ -43,6 +45,12 @@ public class TeleopDriveTest extends TeleOpCore {
         feederLeft = hardware.motor("feederLeft");
         feederRight = hardware.motor("feederRight");
         power = 0;
+        launcherTargetVelocity = 700;
+        launcherPID = PID.builder()
+                        .kP(0.0001)
+                        .feedforward(Feedforward.velocity(0.0005, 0))
+                        .deadband(50)
+                        .build();
 
         leftFront.setDirection(Direction.REVERSE);
         rightFront.setDirection(Direction.FORWARD);
@@ -62,7 +70,6 @@ public class TeleopDriveTest extends TeleOpCore {
         launchMotor.setBrake(true);
         launchMotor.setDirection(Direction.REVERSE);
         launchMotor.getRaw().setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        display.show("Flywheel Vel", launchMotor::getVelocity);
         // turretEncoder.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         // turretEncoder.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
     }
@@ -140,17 +147,10 @@ public class TeleopDriveTest extends TeleOpCore {
     }
 
 
-    private double launcherPower() {
-        // Preserve the original velocity loop's feedforward and 50-tick/s feedback deadband.
-        double error = LAUNCHER_TARGET_VELOCITY - launchMotor.getVelocity();
-        double feedforward = 0.0005 * LAUNCHER_TARGET_VELOCITY;
-        return Math.abs(error) > 50 ? feedforward + 0.0001 * error : feedforward;
-    }
-
     public void launchRun(boolean b){
         if (b){
-            launchMotor.setPower(launcherPower());
-            if (launchMotor.getVelocity() >= LAUNCHER_TARGET_VELOCITY){
+            launchMotor.setPower(launcherPID.calculate(launcherTargetVelocity, launchMotor.getVelocity()));
+            if (launchMotor.getVelocity() >= launcherTargetVelocity){
                 launchingState = LaunchingState.RUNNING;
             }
         }
@@ -163,7 +163,7 @@ public class TeleopDriveTest extends TeleOpCore {
 
     public void run(boolean b){
         if (b){
-            launchMotor.setPower(launcherPower());
+            launchMotor.setPower(launcherPID.calculate(launcherTargetVelocity, launchMotor.getVelocity()));
             collectorMotor.setDirection(Direction.FORWARD);
             collectorMotor.setPower(0.8);
             feederLeft.setPower(0.95);
@@ -177,12 +177,12 @@ public class TeleopDriveTest extends TeleOpCore {
 
     public void released(boolean b){
         if (b){
-            launchMotor.setPower(launcherPower());
+            launchMotor.setPower(launcherPID.calculate(launcherTargetVelocity, launchMotor.getVelocity()));
             launchingState = LaunchingState.RUNNING;
         }
         else {
             if (System.currentTimeMillis() - releasedTime > 1500){
-                launchMotor.setPower(launcherPower());
+                launchMotor.setPower(launcherPID.calculate(launcherTargetVelocity, launchMotor.getVelocity()));
                 launchingState = LaunchingState.IDLE;
                 collectorMotor.setPower(0);
                 launchMotor.setPower(0);
@@ -205,7 +205,8 @@ public class TeleopDriveTest extends TeleOpCore {
         this.rightRear.setPower(rightRear);
         this.leftRear.setPower(leftRear);
 
-        display.put("LFront", leftFront);
+        display.put("Flywheel Vel", launchMotor.getVelocity());
+        display.put("LFront",leftFront);
     }
     public void feeders (){
         if (launchingState == LaunchingState.IDLE){
