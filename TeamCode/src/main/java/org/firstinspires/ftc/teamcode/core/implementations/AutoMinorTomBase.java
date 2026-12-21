@@ -1,46 +1,41 @@
 package org.firstinspires.ftc.teamcode.core.implementations;
 
 import com.pedropathing.api.Paths;
+import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import org.firstinspires.ftc.teamcode.core.SmartGamepad;
+import org.firstinspires.ftc.teamcode.core.TeleOpCore;
+import org.firstinspires.ftc.teamcode.drive.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.utilities.AllianceColor;
 
-public abstract class AutoMinorTomBase extends MinorTomBase {
+public abstract class AutoMinorTomBase extends TeleOpCore {
+    protected Follower follower;
     public Pose startLocation;
-    public Pose pose1;
-    public Pose pose2;
-    public Pose pose3;
+    public Pose middleLocation;
     public Pose parkLocation;
-    public boolean collection1;
-    public boolean collection2;
     public AllianceColor allianceColor;
+    int step;
 
-    public AutoMinorTomBase (Pose start, Pose park, AllianceColor color){
-                             // Pose poseOne, Pose poseTwo, Pose poseThree, boolean collectionOne, boolean collectionTwo) {
+    public AutoMinorTomBase (Pose start, Pose mid, Pose park, AllianceColor color){
         startLocation = start;
+        middleLocation = mid;
         parkLocation = park;
         allianceColor = color;
-//        pose1 = poseOne;
-//        pose2 = poseTwo;
-//        pose3 = poseThree;
-//        collection1 = collectionOne;
-//        collection2 = collectionTwo;
+        step = 0;
     }
     @Override
     protected void onInitialize() {
-        prettyTelem.info("Initializing onInitialize / AutoDriveTest");
-
         super.onInitialize();
 
-        if (follower == null) {
-            throw new RuntimeException("Follower is not initialized.");
+        try {
+            prettyTelem.info("Initializing Follower...");
+            follower = Constants.create(hardwareMap);
+            follower.setPose(startLocation);
+            prettyTelem.info("Succeeded.");
+        } catch (Exception e) {
+            prettyTelem.error("Follower subsystem failed to initialize with message: " + e.getMessage());
         }
-    }
-
-    @Override
-    protected Pose startPose() {
-        return startLocation;
     }
 
     @Override
@@ -48,23 +43,26 @@ public abstract class AutoMinorTomBase extends MinorTomBase {
     }
 
     @Override
-    protected AllianceColor initialAllianceColor() {
-        return allianceColor;
-    }
-
-    @Override
     protected void onRun() {
+        step = 0;
         Pose currentPose = follower.pose();
-        Pose targetPose = parkLocation;
-        Path pathToTargetPose = Paths.line(currentPose, targetPose).constant(Math.PI);
+        Pose targetPose = middleLocation;
+        prettyTelem.info("ONRUN!");
+        prettyTelem.addData("Pos:", ()->"x current: "+follower.pose().x()+", y current:"+follower.pose().y());
+        Path pathToTargetPose = Paths.line(currentPose, targetPose).constant(targetPose.heading());
         follower.follow(pathToTargetPose);
     }
 
     @Override
     protected void onTick() {
         follower.update();
-        if (follower == null) {
-            throw new RuntimeException("Follower Doesn't Exist.");
+        if (!follower.following() && step == 0) {
+            step = 1;
+            prettyTelem.info("STEP 1!");
+            Pose currentPose = follower.pose();
+            Pose targetPose = parkLocation;
+            Path pathToTargetPose = Paths.line(currentPose, targetPose).constant(targetPose.heading());
+            follower.follow(pathToTargetPose);
         }
     }
 }
