@@ -5,10 +5,10 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import dev.cjomaa.hww.core.Alliance;
-import dev.cjomaa.hww.core.OpModeCore;
+import dev.cjomaa.hww.core.TeleOpCore;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-public abstract class AutoMinorTomBase extends OpModeCore {
+public abstract class AutoMinorTomBase extends TeleOpCore {
     protected Follower follower;
     public Pose startLocation;
     public Pose middleLocation;
@@ -25,10 +25,16 @@ public abstract class AutoMinorTomBase extends OpModeCore {
     }
     @Override
     protected void onInitialize() {
-        display.log.info("Initializing Follower...");
-        follower = Constants.create(hardware.getHardwareMap());
-        follower.setPose(startLocation);
-        display.log.info("Succeeded.");
+        super.onInitialize();
+
+        try {
+            display.log.info("Initializing Follower...");
+            follower = Constants.create(hardware.getHardwareMap());
+            follower.setPose(startLocation);
+            display.log.info("Succeeded.");
+        } catch (Exception e) {
+            display.log.error("Follower subsystem failed to initialize with message: " + e.getMessage());
+        }
     }
 
     @Override

@@ -7,13 +7,12 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.hardware.Servo;
 import dev.cjomaa.hww.core.Alliance;
 import dev.cjomaa.hww.hardware.SmartMotor;
-import dev.cjomaa.hww.hardware.SmartServo;
 import dev.cjomaa.hww.utilities.Direction;
 
 @Autonomous (name="AutoDriveTest")
 public class AutoDriveTest extends MinorTomBase {
     private SmartMotor collectorMotor;
-    private SmartServo turretAim;
+    private Servo turretAim;
     private enum CollectorState{
         NOT_SPUN,
         SPINNING,
@@ -33,6 +32,9 @@ public class AutoDriveTest extends MinorTomBase {
         collectorMotor.setDirection(Direction.FORWARD);
         turretAim.setDirection(Servo.Direction.REVERSE);
         collectorMotor.setBrake(false);
+        if (follower == null) {
+            throw new RuntimeException("Follower is not initialized.");
+        }
     }
     @Override
     protected Pose startPose(){
@@ -40,7 +42,7 @@ public class AutoDriveTest extends MinorTomBase {
     }
 
     @Override
-    protected Alliance initialAlliance() {
+    protected Alliance initialAllianceColor() {
         return Alliance.BLUE;
     }
     @Override
@@ -57,6 +59,9 @@ public class AutoDriveTest extends MinorTomBase {
     @Override
     protected void onTick() {
         super.onTick();
+        if (follower == null) {
+            throw new RuntimeException("Follower Doesn't Exist.");
+        }
         if (!follower.following() && collectorSpinning == CollectorState.NOT_SPUN){
             collectorMotor.setPower(0.75);
             collectorSpinning = CollectorState.SPINNING;
